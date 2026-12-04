@@ -68,7 +68,7 @@ class QuantixUpdater {
     }
     final data = jsonDecode(res.body);
     if (data is! Map) {
-      throw Exception('Manifesto inválido');
+      throw Exception(translate('qtx_upd_invalid_manifest'));
     }
     final remoteVer = (data['version'] ?? '').toString().trim();
     final downloadUrl = (data['download_url'] ?? '').toString().trim();
@@ -81,10 +81,10 @@ class QuantixUpdater {
     }
     final uri = Uri.tryParse(downloadUrl);
     if (uri == null || uri.scheme != 'https' || uri.host != allowedHost) {
-      throw Exception('URL de atualização não autorizada');
+      throw Exception(translate('qtx_upd_unauth_url'));
     }
     if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(sha256)) {
-      throw Exception('Hash SHA-256 ausente ou inválido no manifesto');
+      throw Exception(translate('qtx_upd_invalid_sha'));
     }
     if (!isNewerVersion(remoteVer, currentVersion)) {
       return null;
@@ -101,7 +101,7 @@ class QuantixUpdater {
   static Future<String> computeFileSha256Windows(String filePath) async {
     final res = await Process.run('certutil', ['-hashfile', filePath, 'SHA256']);
     if (res.exitCode != 0) {
-      throw Exception('Falha ao executar certutil (${res.exitCode})');
+      throw Exception(translate('qtx_upd_certutil_fail').replaceAll('{0}', '${res.exitCode}'));
     }
     final lines = res.stdout.toString().split(RegExp(r'\r?\n'));
     for (final line in lines) {
@@ -110,7 +110,7 @@ class QuantixUpdater {
         return clean;
       }
     }
-    throw Exception('Não foi possível extrair SHA-256 do arquivo baixado');
+    throw Exception(translate('qtx_upd_sha_extract_fail'));
   }
 
   static Future<void> _openExternalUrl(String url) async {
@@ -133,7 +133,7 @@ class QuantixUpdater {
     var started = false;
     var finished = false;
     var failed = false;
-    var statusText = 'Conectando ao servidor Quantix...';
+    var statusText = translate('qtx_upd_connecting');
     double? progress;
     String? errorMessage;
 
@@ -157,7 +157,7 @@ class QuantixUpdater {
                   final streamed =
                       await client.send(req).timeout(const Duration(seconds: 20));
                   if (streamed.statusCode != 200) {
-                    throw Exception('Erro HTTP ${streamed.statusCode} ao baixar');
+                    throw Exception(translate('qtx_upd_http_err').replaceAll('{0}', '${streamed.statusCode}'));
                   }
                   final total = streamed.contentLength ??
                       (info.sizeBytes > 0 ? info.sizeBytes : 0);
@@ -186,7 +186,9 @@ class QuantixUpdater {
                             : ' MB';
                         setDialogState(() {
                           progress = total > 0 ? (received / total).clamp(0.0, 1.0) : null;
-                          statusText = 'Baixando Quantix Remoto v${info.version} ($recMb$totMb)...';
+                          statusText = translate('qtx_upd_downloading')
+                              .replaceAll('{0}', info.version)
+                              .replaceAll('{1}', '$recMb$totMb');
                         });
                       }
                     }
@@ -205,7 +207,7 @@ class QuantixUpdater {
                   if (ctx.mounted) {
                     setDialogState(() {
                       progress = null;
-                      statusText = 'Verificando integridade digital (SHA-256)...';
+                      statusText = translate('qtx_upd_verifying_sha');
                     });
                   }
                   final actualSha = await computeFileSha256Windows(destPath);
@@ -214,15 +216,14 @@ class QuantixUpdater {
                       await outFile.delete().catchError((_) => outFile);
                     }
                     throw Exception(
-                      'Falha na verificação de integridade SHA-256. Baixe novamente pelo site oficial.',
+                      translate('qtx_upd_sha_mismatch'),
                     );
                   }
 
                   if (ctx.mounted) {
                     setDialogState(() {
                       progress = 1.0;
-                      statusText =
-                          'Iniciando atualização... O Quantix Remoto será reiniciado em instantes.';
+                      statusText = translate('qtx_upd_starting');
                     });
                   }
                   try {
@@ -252,7 +253,7 @@ class QuantixUpdater {
                   if (!cancelled && ctx.mounted) {
                     setDialogState(() {
                       progress = null;
-                      statusText = 'Não foi possível concluir a atualização automática.';
+                      statusText = translate('qtx_upd_failed_auto');
                     });
                   }
                 } finally {
@@ -264,8 +265,8 @@ class QuantixUpdater {
             return AlertDialog(
               title: Text(
                 failed
-                    ? 'Erro na Atualização'
-                    : 'Atualizando para v${info.version}',
+                    ? translate('qtx_upd_err_title')
+                    : translate('qtx_upd_updating_to').replaceAll('{0}', info.version),
               ),
               content: SizedBox(
                 width: 390,
@@ -294,7 +295,7 @@ class QuantixUpdater {
                       Navigator.of(dialogCtx).pop();
                       _openExternalUrl(info.downloadUrl);
                     },
-                    child: const Text('Baixar no Navegador'),
+                    child: Text(translate('qtx_upd_dl_browser')),
                   ),
                 TextButton(
                   onPressed: finished
@@ -303,7 +304,7 @@ class QuantixUpdater {
                           cancelled = true;
                           Navigator.of(dialogCtx).pop();
                         },
-                  child: Text(finished ? 'Fechar' : 'Cancelar'),
+                  child: Text(finished ? translate('Close') : translate('Cancel')),
                 ),
               ],
             );
@@ -318,16 +319,16 @@ class QuantixUpdater {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => const AlertDialog(
+      builder: (ctx) => AlertDialog(
         content: Row(
           children: [
-            SizedBox(
+            const SizedBox(
               width: 22,
               height: 22,
               child: CircularProgressIndicator(strokeWidth: 2.5),
             ),
-            SizedBox(width: 16),
-            Expanded(child: Text('Verificando atualizações do Quantix Remoto...')),
+            const SizedBox(width: 16),
+            Expanded(child: Text(translate('qtx_upd_checking'))),
           ],
         ),
       ),
@@ -347,15 +348,15 @@ class QuantixUpdater {
         await showDialog<void>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Row(
+            title: Row(
               children: [
-                Icon(Icons.check_circle, color: Color(0xFF10B981)),
-                SizedBox(width: 8),
-                Text('Quantix Remoto atualizado'),
+                const Icon(Icons.check_circle, color: Color(0xFF10B981)),
+                const SizedBox(width: 8),
+                Text(translate('qtx_upd_up_to_date_t')),
               ],
             ),
             content: Text(
-              'Você já está utilizando a versão mais recente (v$currentVer).',
+              translate('qtx_upd_up_to_date_m').replaceAll('{0}', currentVer),
             ),
             actions: [
               ElevatedButton(
@@ -376,7 +377,7 @@ class QuantixUpdater {
             children: [
               const Icon(Icons.system_update_alt, color: Color(0xFF0EA5E9)),
               const SizedBox(width: 8),
-              Text('Nova versão disponível (v${update.version})'),
+              Text(translate('qtx_upd_new_ver_t').replaceAll('{0}', update.version)),
             ],
           ),
           content: SizedBox(
@@ -385,7 +386,9 @@ class QuantixUpdater {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Versão atual: v$currentVer  ➔  Nova: v${update.version}'),
+                Text(translate('qtx_upd_new_ver_cmp')
+                    .replaceAll('{0}', currentVer)
+                    .replaceAll('{1}', update.version)),
                 if (update.notes.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Text(
@@ -399,7 +402,7 @@ class QuantixUpdater {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Agora não'),
+              child: Text(translate('qtx_upd_not_now')),
             ),
             ElevatedButton(
               onPressed: () {
@@ -407,8 +410,8 @@ class QuantixUpdater {
                 startQuantixUpdateFlow(context, update);
               },
               child: Text(canAutoUpdate
-                  ? 'Atualizar Agora'
-                  : 'Baixar v${update.version}'),
+                  ? translate('qtx_upd_now')
+                  : translate('qtx_upd_download_v').replaceAll('{0}', update.version)),
             ),
           ],
         ),
@@ -421,9 +424,9 @@ class QuantixUpdater {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Falha ao verificar atualizações'),
+          title: Text(translate('qtx_upd_check_fail_t')),
           content: Text(
-            'Não foi possível consultar o servidor remote.2048quantix.com.\n\nDetalhes: $e',
+            translate('qtx_upd_check_fail_m').replaceAll('{0}', '$e'),
           ),
           actions: [
             TextButton(
@@ -431,11 +434,11 @@ class QuantixUpdater {
                 Navigator.of(ctx).pop();
                 _openExternalUrl(fallbackWebsiteUrl);
               },
-              child: const Text('Abrir Site'),
+              child: Text(translate('qtx_upd_open_site')),
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Fechar'),
+              child: Text(translate('Close')),
             ),
           ],
         ),

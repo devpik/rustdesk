@@ -51,10 +51,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   var watchIsCanRecordAudio = false;
   Timer? _updateTimer;
   bool isCardClosed = false;
-  String _bannerTitle = 'Quantix Remoto para Empresas';
-  String _bannerMessage =
-      'Velocidade com servidores no Brasil, sessões ilimitadas sem cortes e catálogo na nuvem para até 500 computadores.';
-  String _bannerBtnText = 'Conhecer Planos & Vantagens';
+  String _bannerTitle = '';
+  String _bannerMessage = '';
+  String _bannerBtnText = '';
   String _bannerUrl = 'https://remote.2048quantix.com/#planos';
   bool _bannerEnabled = true;
   QuantixUpdateInfo? _quantixUpdate;
@@ -759,7 +758,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Nova versão disponível: v${info.version}',
+                  translate('qtx_upd_banner_avail').replaceAll('{0}', info.version),
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 12.5,
@@ -804,8 +803,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               ),
               label: Text(
                 canAutoUpdate
-                    ? 'Atualizar Agora'
-                    : 'Baixar v${info.version}',
+                    ? translate('qtx_upd_now')
+                    : translate('qtx_upd_download_v').replaceAll('{0}', info.version),
                 style: const TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.bold,
@@ -828,23 +827,24 @@ class _DesktopHomePageState extends State<DesktopHomePage>
 
   void _fetchCommercialBanner() async {
     try {
-      String langParam = 'pt';
+      String langParam = 'en';
       String verParam = '';
       try {
         verParam = await bind.mainGetVersion();
       } catch (_) {}
       try {
         final saved = bind.mainGetLocalOption(key: kCommConfKeyLang).trim().toLowerCase();
-        if (saved.startsWith('es')) {
+        final effective = saved.isNotEmpty ? saved : localeName.toLowerCase();
+        if (effective.startsWith('es')) {
           langParam = 'es';
-        } else if (saved.startsWith('fr')) {
+        } else if (effective.startsWith('fr')) {
           langParam = 'fr';
-        } else if (saved.startsWith('de')) {
+        } else if (effective.startsWith('de')) {
           langParam = 'de';
-        } else if (saved.startsWith('en')) {
-          langParam = 'en';
-        } else if (saved.startsWith('pt')) {
+        } else if (effective.startsWith('pt')) {
           langParam = 'pt';
+        } else if (effective.startsWith('en')) {
+          langParam = 'en';
         }
       } catch (_) {}
       final res = await http
@@ -906,9 +906,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Quantix Remoto Ativo',
-                    style: TextStyle(
+                  Text(
+                    translate('qtx_active_badge'),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
@@ -971,7 +971,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  _bannerTitle,
+                  _bannerTitle.isNotEmpty ? _bannerTitle : translate('qtx_banner_def_title'),
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 13,
@@ -984,7 +984,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           ),
           const SizedBox(height: 8),
           Text(
-            _bannerMessage,
+            _bannerMessage.isNotEmpty ? _bannerMessage : translate('qtx_banner_def_msg'),
             style: TextStyle(
               color: Colors.white.withOpacity(0.92),
               fontSize: 11.5,
@@ -1012,7 +1012,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    _bannerBtnText,
+                    _bannerBtnText.isNotEmpty ? _bannerBtnText : translate('qtx_banner_def_btn'),
                     style: const TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.bold,

@@ -2613,7 +2613,7 @@ class _AboutState extends State<_About> {
                     QuantixUpdater.checkForUpdatesInteractive(context);
                   },
                   icon: const Icon(Icons.system_update_alt, size: 16),
-                  label: const Text('Verificar Atualizações'),
+                  label: Text(translate('qtx_check_updates')),
                 ),
               ),
               SelectionArea(

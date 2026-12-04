@@ -143,7 +143,7 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
                     onTap: () =>
                         launchUrlString('https://remote.2048quantix.com/'),
                     child: Text(
-                      'Quantix Remote  •  Encrypted & Fast  •  remote.2048quantix.com',
+                      translate('qtx_tagline'),
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12, color: Colors.grey),
                     ).marginOnly(right: 16),
@@ -427,7 +427,13 @@ class _ConnectionPageState extends State<ConnectionPage>
         bullets = [rawMsg];
       }
       btnText = _remoteBanner!['btn_text']?.toString() ??
-          (lang == 'pt' ? 'Conhecer planos' : (lang == 'es' ? 'Ver planes' : 'Explore Plans'));
+          (lang == 'pt'
+              ? 'Conhecer planos'
+              : (lang == 'es'
+                  ? 'Ver planes'
+                  : (lang == 'fr'
+                      ? 'Découvrir les offres'
+                      : (lang == 'de' ? 'Tarife entdecken' : 'Explore Plans'))));
       btnUrl = _remoteBanner!['url']?.toString() ?? '';
     } else {
       if (lang == 'pt') {
